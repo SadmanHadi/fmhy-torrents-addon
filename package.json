@@ -1,0 +1,10 @@
+{
+  "name": "fmhy-torrents-addon",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/addon.test.js",
+    "verify:live": "node test/live.js"
+  }
+}
