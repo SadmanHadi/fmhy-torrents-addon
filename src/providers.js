@@ -245,6 +245,45 @@ async function fetchLimeTorrents(query) {
   }
 }
 
+function parseAnimeToshoHtml(html) {
+  const entries = String(html || '').split('<div class="home_list_entry');
+  const out = [];
+  for (let i = 1; i < entries.length && out.length < 15; i++) {
+    const block = entries[i];
+    const hash = (block.match(/magnet:\?xt=urn:btih:([a-f0-9]{40})/i) || [])[1];
+    if (!hash) continue;
+    const rawTitle = (
+      block.match(/<div class="link">\s*<a[^>]*>([\s\S]*?)<\/a>/i) ||
+      block.match(/<div class="link">[\s\S]*?title="([^"]+)"/i) ||
+      []
+    )[1];
+    const title = decodeEntities((rawTitle || 'AnimeTosho Release').replace(/<[^>]+>/g, '')).trim();
+    const size = decodeEntities((block.match(/<div class="size"[^>]*>([^<]+)<\/div>/i) || [])[1] || '').trim();
+    const seedMatch = block.match(/Seeders:\s*(\d+)/i);
+    const seeders = seedMatch ? parseInt(seedMatch[1], 10) : 15;
+    out.push({
+      source: 'AnimeTosho',
+      title,
+      infoHash: hash.toLowerCase(),
+      seeders,
+      size,
+      isBest: false,
+      dualAudio: /dual[\s_-]?audio|multi[\s_-]?audio/i.test(title),
+    });
+  }
+  return out;
+}
+
+async function fetchAnimeTosho(query) {
+  if (!query) return [];
+  try {
+    const html = await fetchText(`https://animetosho.net/search?q=${encodeURIComponent(query)}`);
+    return parseAnimeToshoHtml(html);
+  } catch {
+    return [];
+  }
+}
+
 module.exports = {
   parseSeaDex,
   parseNekoBT,
@@ -252,6 +291,7 @@ module.exports = {
   parseKnaben,
   parseEztv,
   parseLimeRss,
+  parseAnimeToshoHtml,
   fetchSeaDex,
   fetchNekoBT,
   fetchNyaa,
@@ -259,4 +299,5 @@ module.exports = {
   fetchEztv,
   fetchApiBay,
   fetchLimeTorrents,
+  fetchAnimeTosho,
 };

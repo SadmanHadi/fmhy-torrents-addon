@@ -86,6 +86,23 @@ test('providers parse SeaDex, NekoBT, Nyaa RSS, Knaben, EZTV, and LimeTorrents R
   assert.strictEqual(lr[0].seeders, 14);
 });
 
+test('parseAnimeToshoHtml extracts hash, title, size, dualAudio', () => {
+  const at = providers.parseAnimeToshoHtml(`
+    <div class="home_list_entry">
+      <div class="size" title="Total">7.84 GiB</div>
+      <div class="link"><a href="/view/1">[BlackRabbit] Frieren S01 [1080p][Dual Audio]</a></div>
+      <div class="links">
+        <a href="magnet:?xt=urn:btih:05bd3a45348e1338117e89cf1e25fd76b7a30de3&amp;dn=x">Magnet</a>
+      </div>
+    </div>
+  `);
+  assert.strictEqual(at.length, 1);
+  assert.strictEqual(at[0].source, 'AnimeTosho');
+  assert.strictEqual(at[0].infoHash, '05bd3a45348e1338117e89cf1e25fd76b7a30de3');
+  assert.strictEqual(at[0].size, '7.84 GiB');
+  assert.strictEqual(at[0].dualAudio, true);
+});
+
 test('router serves manifest and 404', async () => {
   const m = await handleRequest('/manifest.json');
   assert.strictEqual(m.status, 200);

@@ -16,6 +16,7 @@ async function getStreamsForRequest(type, rawId) {
     if (qPrimary) {
       jobs.push(providers.fetchNekoBT(qPrimary));
       jobs.push(providers.fetchNyaa(qEp || qPrimary));
+      jobs.push(providers.fetchAnimeTosho(qEp || qPrimary));
       if (romaji && romaji !== qPrimary) jobs.push(providers.fetchNyaa(episode ? `${romaji} ${pad2(episode)}` : romaji));
       jobs.push(providers.fetchKnaben(qEp || qPrimary));
     }
