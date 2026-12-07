@@ -3,6 +3,7 @@ const assert = require('node:assert');
 
 const util = require('../src/util.js');
 const providers = require('../src/providers.js');
+const { buildBinTvM3u } = require('../src/bintv.js');
 const { handleRequest } = require('../src/router.js');
 
 test('parseStreamId handles imdb, mal, kitsu, anilist with/without episode', () => {
@@ -101,6 +102,63 @@ test('parseAnimeToshoHtml extracts hash, title, size, dualAudio', () => {
   assert.strictEqual(at[0].infoHash, '05bd3a45348e1338117e89cf1e25fd76b7a30de3');
   assert.strictEqual(at[0].size, '7.84 GiB');
   assert.strictEqual(at[0].dualAudio, true);
+});
+
+test('buildBinTvM3u sorts live first, picks .m3u8 over .flv, caps at 2 feeds', () => {
+  const m3u = buildBinTvM3u({
+    data: {
+      upcoming: {
+        matchId: 'u1',
+        sportId: 2,
+        matchStatus: 1,
+        matchTime: 2000,
+        homeTeamName: 'Pacers',
+        awayTeamName: 'Heat',
+        competitionName: 'NBA',
+        homeTeamLogo: 'https://img/p.png',
+        anchorAppointmentVoList: [
+          { visitHistory: 50, playStreamAddress2: 'https://cdn/u1.m3u8', playStreamAddress: 'https://cdn/u1.flv' },
+        ],
+      },
+      finished: {
+        matchId: 'f1',
+        sportId: 1,
+        matchStatus: 8,
+        matchTime: 1000,
+        homeTeamName: 'Old',
+        awayTeamName: 'Match',
+        anchorAppointmentVoList: [
+          { visitHistory: 99, playStreamAddress2: 'https://cdn/f1.m3u8' },
+        ],
+      },
+      live: {
+        matchId: 'l1',
+        sportId: 1,
+        matchStatus: 2,
+        matchTime: 3000,
+        homeTeamName: 'Sevilla',
+        awayTeamName: 'Malaga',
+        competitionName: 'LaLiga',
+        homeTeamLogo: 'https://img/s.png',
+        anchorAppointmentVoList: [
+          { visitHistory: 10, playStreamAddress2: 'https://cdn/low.m3u8' },
+          { visitHistory: 300, playStreamAddress: 'https://cdn/top.flv', playStreamAddress2: 'https://cdn/top.m3u8' },
+          { visitHistory: 200, playStreamAddress: 'https://cdn/mid.m3u8' },
+          { visitHistory: 150, playStreamAddress: 'https://cdn/top.m3u8' },
+        ],
+      },
+    },
+  });
+  const lines = m3u.trim().split('\n');
+  assert.strictEqual(lines[0], '#EXTM3U');
+  assert.ok(!m3u.includes('.flv'));
+  assert.ok(!m3u.includes('f1.m3u8'));
+  assert.ok(!m3u.includes('low.m3u8'));
+  assert.ok(lines[1].includes('group-title="Live Sports - Football"') && lines[1].includes('[LIVE] Sevilla vs Malaga (LaLiga)'));
+  assert.strictEqual(lines[2], 'https://cdn/top.m3u8');
+  assert.strictEqual(lines[4], 'https://cdn/mid.m3u8');
+  assert.ok(lines[5].includes('group-title="Upcoming - Basketball"') && lines[5].includes('Pacers vs Heat (NBA)'));
+  assert.strictEqual(lines[6], 'https://cdn/u1.m3u8');
 });
 
 test('router serves manifest and 404', async () => {

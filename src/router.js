@@ -2,6 +2,7 @@ const manifest = require('./manifest.js');
 const { pad2, parseStreamId, matchesEpisode, dedupeAndSort } = require('./util.js');
 const { resolveMedia } = require('./resolve.js');
 const providers = require('./providers.js');
+const { fetchBinTvM3u } = require('./bintv.js');
 
 async function getStreamsForRequest(type, rawId) {
   const parsed = parseStreamId(type, rawId);
@@ -53,6 +54,15 @@ async function handleRequest(rawUrl) {
   const clean = String(rawUrl || '/').split('?')[0];
   if (clean === '/' || clean === '/manifest.json') {
     return { status: 200, body: manifest };
+  }
+
+  if (clean === '/bintv.m3u' || clean === '/bintv.m3u8') {
+    return {
+      status: 200,
+      contentType: 'audio/x-mpegurl; charset=utf-8',
+      cacheControl: 'public, max-age=60',
+      body: await fetchBinTvM3u(),
+    };
   }
 
   const m = clean.match(/^\/stream\/([^/]+)\/([^/]+)\.json$/);
